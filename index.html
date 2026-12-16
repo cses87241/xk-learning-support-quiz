@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>下坑國小學習扶助測驗</title>
+<style>
+* { box-sizing: border-box; }
+body { font-family: "Microsoft JhengHei", Arial, sans-serif; background: #f0f8ff; margin: 0; padding: 20px; }
+.container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+h1 { color: #1a5276; text-align: center; }
+.section { margin: 20px 0; }
+label { display: block; margin: 10px 0 5px; font-weight: bold; }
+select, input, button { width: 100%; padding: 12px; margin: 5px 0 15px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; }
+button { background: #3498db; color: white; border: none; cursor: pointer; font-weight: bold; }
+button:hover { background: #2980b9; }
+button.secondary { background: #95a5a6; }
+.question { background: #f8f9fa; padding: 20px; border-radius: 10px; margin: 15px 0; }
+.options label { display: flex; align-items: center; padding: 10px; background: white; border-radius: 5px; margin: 5px 0; cursor: pointer; }
+.options input { width: auto; margin-right: 10px; }
+.result { font-size: 24px; text-align: center; color: #27ae60; }
+.wrong { background: #ffebee; border-left: 5px solid #e74c3c; padding: 15px; margin: 10px 0; border-radius: 5px; }
+.explanation { background: #e8f5e9; padding: 10px; border-radius: 5px; margin-top: 10px; }
+.hidden { display: none; }
+.login { text-align: center; }
+.progress { text-align: center; color: #7f8c8d; }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>下坑國小學習扶助測驗</h1>
+
+<div id="home" class="section">
+  <button onclick="showStudent()">學生測驗</button>
+  <button onclick="showTeacher()" class="secondary">教師登入</button>
+</div>
+
+<div id="student-login" class="section hidden">
+  <h2>學生登入</h2>
+  <label>年級：</label>
+  <select id="grade">
+    <option value="1">一年級</option>
+    <option value="2">二年級</option>
+    <option value="3">三年級</option>
+    <option value="4">四年級</option>
+    <option value="5">五年級</option>
+    <option value="6">六年級</option>
+  </select>
+  <label>班級：</label>
+  <input type="text" id="class" value="忠班" placeholder="例：忠班">
+  <label>座號：</label>
+  <input type="number" id="seat" min="1" max="50" placeholder="輸入座號">
+  <label>科目：</label>
+  <select id="subject">
+    <option value="國語">國語</option>
+    <option value="數學">數學</option>
+    <option value="英語">英語</option>
+  </select>
+  <button onclick="startQuiz()">開始測驗</button>
+  <button onclick="showHome()" class="secondary">返回</button>
+</div>
+
+<div id="teacher-login" class="section hidden login">
+  <h2>教師登入</h2>
+  <input type="text" id="username" placeholder="帳號" value="admin">
+  <input type="password" id="password" placeholder="密碼">
+  <button onclick="teacherLogin()">登入</button>
+  <button onclick="showHome()" class="secondary">返回</button>
+</div>
+
+<div id="quiz" class="section hidden">
+  <div class="progress" id="progress"></div>
+  <div id="question-container"></div>
+  <button onclick="nextQuestion()" id="next-btn">下一題</button>
+</div>
+
+<div id="result" class="section hidden">
+  <div class="result" id="score-display"></div>
+  <div id="wrong-questions"></div>
+  <button onclick="showHome()">回到首頁</button>
+</div>
+
+<div id="teacher-panel" class="section hidden">
+  <h2>教師面板</h2>
+  <div id="results-list"></div>
+  <button onclick="showHome()">登出</button>
+</div>
+</div>
+
+<script>
+// 題庫數據（範例題目，可拓展）
+const questionBank = {
+  "1": {
+    "國語": [
+      {q: "下列哪個字的念法正確？", options: ["大（大）", "小（小）", "上（上）", "下（下）"], a: 0, exp: "「大」的正確念法是「大」，其他選項為示例。"},
+      {q: "「小」字的念法是？", options: ["小", "少", "大", "多"], a: 0, exp: "「小」念「小」。"},
+      {q: "下列哪個是正確的用字？", options: ["我們去學校", "我們去學學", "我們去學教", "我們去學安"], a: 0, exp: "正確用字是「學校」。"}
+    ],
+    "數學": [
+      {q: "5 + 3 = ?", options: ["7", "8", "9", "6"], a: 1, exp: "5 加 3 等於 8。"},
+      {q: "10 - 4 = ?", options: ["5", "6", "7", "4"], a: 1, exp: "10 減 4 等於 6。"},
+      {q: "下列哪個數字最大？", options: ["3", "5", "2", "4"], a: 1, exp: "5 是這些數字中最大的。"}
+    ],
+    "英語": [
+      {q: "What is 'apple' in Chinese?", options: ["蘋果", "香蕉", "橘子", "葡萄"], a: 0, exp: "Apple 是蘋果。"},
+      {q: "How do you say '你好'?", options: ["Hello", "Goodbye", "Thank you", "Sorry"], a: 0, exp: "你好 是 Hello。"}
+    ]
+  },
+  "2": {
+    "國語": [
+      {q: "「朋友」的正確念法是？", options: ["朋友", "朋友（錯）", "朋友", "朋友"], a: 0, exp: "「朋友」念「朋友」。"},
+      {q: "下列哪個是正確的詞語？", options: ["美麗的花", "美麗的花花", "美麗的花兒", "美麗的花子"], a: 0, exp: "正確用法是「美麗的花」。"}
+    ],
+    "數學": [
+      {q: "12 + 8 = ?", options: ["18", "20", "22", "19"], a: 1, exp: "12 加 8 等於 20。"},
+      {q: "15 - 7 = ?", options: ["7", "8", "9", "6"], a: 1, exp: "15 減 7 等於 8。"},
+      {q: "3 × 4 = ?", options: ["10", "12", "14", "11"], a: 1, exp: "3 乘以 4 等於 12。"}
+    ],
+    "英語": [
+      {q: "What color is the sky?", options: ["Blue", "Red", "Green", "Yellow"], a: 0, exp: "The sky is blue."},
+      {q: "I ___ a student.", options: ["am", "is", "are", "be"], a: 0, exp: "I am a student."}
+    ]
+  },
+  "3": {
+    "國語": [
+      {q: "「快樂」的反義詞是？", options: ["傷心", "高興", "開心", "喜悦"], a: 0, exp: "快樂的反義詞是傷心。"},
+      {q: "下列哪個是正確的造句？", options: ["小明喜歡讀書。", "小明喜歡讀書書。", "小明喜歡讀書兒。", "小明喜歡讀書子。"], a: 0, exp: "正確造句是「小明喜歡讀書。」"}
+    ],
+    "數學": [
+      {q: "25 + 17 = ?", options: ["40", "42", "41", "43"], a: 1, exp: "25 加 17 等於 42。"},
+      {q: "36 ÷ 6 = ?", options: ["5", "6", "7", "4"], a: 1, exp: "36 除以 6 等於 6。"},
+      {q: "下列哪個是偶數？", options: ["3", "5", "8", "7"], a: 2, exp: "8 是偶數。"}
+    ],
+    "英語": [
+      {q: "She ___ to school every day.", options: ["go", "goes", "going", "gone"], a: 1, exp: "第三人稱單數用 goes。"},
+      {q: "What is 5 + 3?", options: ["Seven", "Eight", "Nine", "Six"], a: 1, exp: "5 + 3 = 8, Eight."}
+    ]
+  },
+  "4": {
+    "國語": [
+      {q: "「細心」的近義詞是？", options: ["認真", "粗心", "馬虎", "急促"], a: 0, exp: "細心的近義詞是認真。"},
+      {q: "下列哪個是正確的標點符號？", options: ["你好嗎？", "你好嗎。", "你好嗎，", "你好嗎！"], a: 0, exp: "疑問句用問號。"}
+    ],
+    "數學": [
+      {q: "48 ÷ 6 = ?", options: ["7", "8", "9", "6"], a: 1, exp: "48 除以 6 等於 8。"},
+      {q: "一個長方形長 12 公分、寬 8 公分，面積是？", options: ["80", "96", "100", "88"], a: 1, exp: "長乘寬 = 12 × 8 = 96。"},
+      {q: "下列哪個是質數？", options: ["4", "6", "9", "7"], a: 3, exp: "7 是質數。"}
+    ],
+    "英語": [
+      {q: "They ___ playing basketball.", options: ["is", "are", "am", "be"], a: 1, exp: "They are playing."},
+      {q: "I have ___ apple.", options: ["a", "an", "the", "some"], a: 1, exp: "An apple (a 前面是元音).。"}
+    ]
+  },
+  "5": {
+    "國語": [
+      {q: "「尋找」的正確念法是？", options: ["尋找", "尋找（錯）", "尋找", "尋找"], a: 0, exp: "「尋找」念「尋找」。"},
+      {q: "下列哪個是正確的詞語用法？", options: ["他非常用功", "他非常用功功", "他非常用功兒", "他非常用功子"], a: 0, exp: "正確用法是「用功」。"}
+    ],
+    "數學": [
+      {q: "三分之一 + 三分之一 = ?", options: ["三分之一", "三分之二", "三分之三", "三分之四"], a: 1, exp: "相同分母相加為 2/3。"},
+      {q: "0.5 + 0.3 = ?", options: ["0.7", "0.8", "0.6", "0.9"], a: 1, exp: "0.5 加 0.3 等於 0.8。"},
+      {q: "一個三角形內角和是？", options: ["90度", "180度", "360度", "120度"], a: 1, exp: "三角形內角和是 180 度。"}
+    ],
+    "英語": [
+      {q: "Did you ___ to the park yesterday?", options: ["go", "went", "going", "goes"], a: 0, exp: "Did 後用原形 go。"},
+      {q: "There ___ many books on the desk.", options: ["is", "are", "am", "be"], a: 1, exp: "Many books 用 are。"}
+    ]
+  },
+  "6": {
+    "國語": [
+      {q: "「堅持」的近義詞是？", options: ["保持", "放棄", "更改", "忘記"], a: 0, exp: "堅持的近義詞是保持。"},
+      {q: "下列哪個是正確的修辭用法？", options: ["他跑得很快", "他跑得很快快", "他跑得很快兒", "他跑得很快子"], a: 0, exp: "正確用法是「很快」。"}
+    ],
+    "數學": [
+      {q: "一個數的 20% 是 40，這個數是？", options: ["160", "200", "180", "220"], a: 1, exp: "40 ÷ 0.2 = 200。"},
+      {q: "三角形內角和是多少度？", options: ["90", "180", "270", "360"], a: 1, exp: "三角形內角和為 180 度。"},
+      {q: "下列哪個分數最大？", options: ["1/2", "2/3", "3/4", "4/5"], a: 3, exp: "4/5 = 0.8 最大。"}
+    ],
+    "英語": [
+      {q: "If I ___ time, I will help you.", options: ["have", "had", "has", "having"], a: 0, exp: "條件句用現在式 have。"},
+      {q: "She has lived here ___ 2010.", options: ["for", "since", "from", "in"], a: 1, exp: "Since 接具體時間點。"}
+    ]
+  }
+};
+
+// 為了演示，複製一些題目以達到足夠數量
+function expandQuestions() {
+  for (let g in questionBank) {
+    for (let s in questionBank[g]) {
+      const base = [...questionBank[g][s]];
+      while (questionBank[g][s].length < 30) {
+        questionBank[g][s].push(...base);
+      }
+    }
+  }
+}
+expandQuestions();
+
+let currentQuestions = [];
+let currentIndex = 0;
+let userAnswers = [];
+let studentInfo = {};
+
+function showHome() {
+  document.getElementById('home').classList.remove('hidden');
+  document.getElementById('student-login').classList.add('hidden');
+  document.getElementById('teacher-login').classList.add('hidden');
+  document.getElementById('quiz').classList.add('hidden');
+  document.getElementById('result').classList.add('hidden');
+  document.getElementById('teacher-panel').classList.add('hidden');
+}
+
+function showStudent() {
+  document.getElementById('home').classList.add('hidden');
+  document.getElementById('student-login').classList.remove('hidden');
+}
+
+function showTeacher() {
+  document.getElementById('home').classList.add('hidden');
+  document.getElementById('teacher-login').classList.remove('hidden');
+}
+
+function teacherLogin() {
+  const user = document.getElementById('username').value;
+  const pass = document.getElementById('password').value;
+  if (user === 'admin' && pass === '6951015!') {
+    document.getElementById('teacher-login').classList.add('hidden');
+    document.getElementById('teacher-panel').classList.remove('hidden');
+    loadResults();
+  } else {
+    alert('帳號或密碼錯誤！');
+  }
+}
+
+function startQuiz() {
+  const grade = document.getElementById('grade').value;
+  const cls = document.getElementById('class').value || '忠班';
+  const seat = document.getElementById('seat').value;
+  const subject = document.getElementById('subject').value;
+  if (!seat) { alert('請輸入座號'); return; }
+  
+  studentInfo = { grade, class: cls, seat, subject, time: new Date().toLocaleString() };
+  
+  const bank = questionBank[grade]?.[subject] || [];
+  if (bank.length < 25) { alert('題庫不足'); return; }
+  
+  // 隨機挑選 25 題
+  const shuffled = [...bank].sort(() => Math.random() - 0.5);
+  currentQuestions = shuffled.slice(0, 25);
+  currentIndex = 0;
+  userAnswers = new Array(25).fill(null);
+  
+  document.getElementById('student-login').classList.add('hidden');
+  document.getElementById('quiz').classList.remove('hidden');
+  showQuestion();
+}
+
+function showQuestion() {
+  const q = currentQuestions[currentIndex];
+  document.getElementById('progress').textContent = `第 ${currentIndex + 1} / 25 題`;
+  let html = `<div class="question"><h3>${currentIndex + 1}. ${q.q}</h3><div class="options">`;
+  q.options.forEach((opt, i) => {
+    const checked = userAnswers[currentIndex] === i ? 'checked' : '';
+    html += `<label><input type="radio" name="opt" value="${i}" ${checked} onchange="selectAnswer(${i})"> ${opt}</label>`;
+  });
+  html += '</div></div>';
+  document.getElementById('question-container').innerHTML = html;
+  document.getElementById('next-btn').textContent = currentIndex === 24 ? '提交測驗' : '下一題';
+}
+
+function selectAnswer(idx) {
+  userAnswers[currentIndex] = idx;
+}
+
+function nextQuestion() {
+  if (currentIndex < 24) {
+    currentIndex++;
+    showQuestion();
+  } else {
+    submitQuiz();
+  }
+}
+
+function submitQuiz() {
+  let correct = 0;
+  let wrongHtml = '<h3>錯誤題目詳解</h3>';
+  currentQuestions.forEach((q, i) => {
+    if (userAnswers[i] === q.a) {
+      correct++;
+    } else {
+      wrongHtml += `<div class="wrong">
+        <strong>${i+1}. ${q.q}</strong><br>
+        你的答案：${q.options[userAnswers[i]] || '未作答'}<br>
+        正確答案：${q.options[q.a]}<br>
+        <div class="explanation"><strong>詳解：</strong>${q.exp}</div>
+      </div>`;
+    }
+  });
+  
+  const score = correct * 4;
+  document.getElementById('score-display').textContent = `得分：${score} 分（${correct}/25 題正確）`;
+  document.getElementById('wrong-questions').innerHTML = wrongHtml;
+  
+  // 儲存結果
+  const results = JSON.parse(localStorage.getItem('quizResults') || '[]');
+  results.push({ ...studentInfo, score, correct, total: 25 });
+  localStorage.setItem('quizResults', JSON.stringify(results));
+  
+  document.getElementById('quiz').classList.add('hidden');
+  document.getElementById('result').classList.remove('hidden');
+}
+
+function loadResults() {
+  const results = JSON.parse(localStorage.getItem('quizResults') || '[]');
+  let html = results.length ? '<ul>' : '<p>目前沒有測驗紀錄</p>';
+  results.reverse().forEach(r => {
+    html += `<li>${r.time} - ${r.grade}年級${r.class} 座號${r.seat} - ${r.subject}：${r.score}分</li>`;
+  });
+  if (results.length) html += '</ul>';
+  document.getElementById('results-list').innerHTML = html;
+}
+
+// 初始顯示首頁
+showHome();
+</script>
+</body>
+</html>
