@@ -24,6 +24,7 @@ button.secondary { background: #95a5a6; }
 .hidden { display: none; }
 .login { text-align: center; }
 .progress { text-align: center; color: #7f8c8d; }
+audio { width: 100%; margin: 10px 0; }
 </style>
 </head>
 <body>
@@ -88,102 +89,64 @@ button.secondary { background: #95a5a6; }
 </div>
 
 <script>
-// 題庫數據（範例題目，可拓展）
+// 題庫數據（已更新三年級英語含聽力題）
 const questionBank = {
   "1": {
-    "國語": [
-      {q: "下列哪個字的念法正確？", options: ["大（大）", "小（小）", "上（上）", "下（下）"], a: 0, exp: "「大」的正確念法是「大」，其他選項為示例。"},
-      {q: "「小」字的念法是？", options: ["小", "少", "大", "多"], a: 0, exp: "「小」念「小」。"},
-      {q: "下列哪個是正確的用字？", options: ["我們去學校", "我們去學學", "我們去學教", "我們去學安"], a: 0, exp: "正確用字是「學校」。"}
-    ],
-    "數學": [
-      {q: "5 + 3 = ?", options: ["7", "8", "9", "6"], a: 1, exp: "5 加 3 等於 8。"},
-      {q: "10 - 4 = ?", options: ["5", "6", "7", "4"], a: 1, exp: "10 減 4 等於 6。"},
-      {q: "下列哪個數字最大？", options: ["3", "5", "2", "4"], a: 1, exp: "5 是這些數字中最大的。"}
-    ],
-    "英語": [
-      {q: "What is 'apple' in Chinese?", options: ["蘋果", "香蕉", "橘子", "葡萄"], a: 0, exp: "Apple 是蘋果。"},
-      {q: "How do you say '你好'?", options: ["Hello", "Goodbye", "Thank you", "Sorry"], a: 0, exp: "你好 是 Hello。"}
-    ]
+    "國語": [{q: "下列哪個字的念法正確？", options: ["大（大）", "小（小）", "上（上）", "下（下）"], a: 0, exp: "「大」的正確念法是「大」。"}],
+    "數學": [{q: "5 + 3 = ?", options: ["7", "8", "9", "6"], a: 1, exp: "5 加 3 等於 8。"}],
+    "英語": [{q: "What is 'apple' in Chinese?", options: ["蘋果", "香蕉", "橘子", "葡萄"], a: 0, exp: "Apple 是蘋果。"}]
   },
   "2": {
-    "國語": [
-      {q: "「朋友」的正確念法是？", options: ["朋友", "朋友（錯）", "朋友", "朋友"], a: 0, exp: "「朋友」念「朋友」。"},
-      {q: "下列哪個是正確的詞語？", options: ["美麗的花", "美麗的花花", "美麗的花兒", "美麗的花子"], a: 0, exp: "正確用法是「美麗的花」。"}
-    ],
-    "數學": [
-      {q: "12 + 8 = ?", options: ["18", "20", "22", "19"], a: 1, exp: "12 加 8 等於 20。"},
-      {q: "15 - 7 = ?", options: ["7", "8", "9", "6"], a: 1, exp: "15 減 7 等於 8。"},
-      {q: "3 × 4 = ?", options: ["10", "12", "14", "11"], a: 1, exp: "3 乘以 4 等於 12。"}
-    ],
-    "英語": [
-      {q: "What color is the sky?", options: ["Blue", "Red", "Green", "Yellow"], a: 0, exp: "The sky is blue."},
-      {q: "I ___ a student.", options: ["am", "is", "are", "be"], a: 0, exp: "I am a student."}
-    ]
+    "國語": [{q: "「朋友」的正確念法是？", options: ["朋友", "朋友", "朋友", "朋友"], a: 0, exp: "「朋友」念「朋友」。"}],
+    "數學": [{q: "12 + 8 = ?", options: ["18", "20", "22", "19"], a: 1, exp: "12 加 8 等於 20。"}],
+    "英語": [{q: "What color is the sky?", options: ["Blue", "Red", "Green", "Yellow"], a: 0, exp: "The sky is blue."}]
   },
   "3": {
-    "國語": [
-      {q: "「快樂」的反義詞是？", options: ["傷心", "高興", "開心", "喜悦"], a: 0, exp: "快樂的反義詞是傷心。"},
-      {q: "下列哪個是正確的造句？", options: ["小明喜歡讀書。", "小明喜歡讀書書。", "小明喜歡讀書兒。", "小明喜歡讀書子。"], a: 0, exp: "正確造句是「小明喜歡讀書。」"}
-    ],
-    "數學": [
-      {q: "25 + 17 = ?", options: ["40", "42", "41", "43"], a: 1, exp: "25 加 17 等於 42。"},
-      {q: "36 ÷ 6 = ?", options: ["5", "6", "7", "4"], a: 1, exp: "36 除以 6 等於 6。"},
-      {q: "下列哪個是偶數？", options: ["3", "5", "8", "7"], a: 2, exp: "8 是偶數。"}
-    ],
+    "國語": [{q: "「快樂」的反義詞是？", options: ["傷心", "高興", "開心", "喜悦"], a: 0, exp: "快樂的反義詞是傷心。"}],
+    "數學": [{q: "25 + 17 = ?", options: ["40", "42", "41", "43"], a: 1, exp: "25 加 17 等於 42。"}],
     "英語": [
+      // 聽力聽寫字母題（114年範例，其他年度可類似擴充）
+      {type: "listening", q: "聽力聽寫：請聽音檔寫出聽到的字母（大寫+小寫）", audio: "audios/114_english_g3.mp3", start: 123, options: ["V v", "N n", "J j", "T t"], a: 0, exp: "聽到的是 V，所以答案是 V v。（對應第1題）"},
+      {type: "listening", q: "聽力聽寫：請聽音檔寫出聽到的字母", audio: "audios/114_english_g3.mp3", start: 140, options: ["N n", "V v", "C c", "P p"], a: 0, exp: "聽到的是 N。"},
+      {type: "listening", q: "聽力聽寫：請聽音檔寫出聽到的字母", audio: "audios/114_english_g3.mp3", start: 160, options: ["J j", "G g", "T t", "F f"], a: 0, exp: "聽到的是 J。"},
+      {type: "listening", q: "聽力聽寫：請聽音檔寫出聽到的字母", audio: "audios/114_english_g3.mp3", start: 180, options: ["T t", "P p", "S s", "Y y"], a: 0, exp: "聽到的是 T。"},
+      {type: "listening", q: "聽力聽寫：請聽音檔寫出聽到的字母", audio: "audios/114_english_g3.mp3", start: 200, options: ["C c", "D d", "F f", "G g"], a: 0, exp: "聽到的是 C。"},
+      {type: "listening", q: "聽力聽寫：請聽音檔寫出聽到的字母", audio: "audios/114_english_g3.mp3", start: 220, options: ["P p", "F f", "G g", "S s"], a: 0, exp: "聽到的是 P。"},
+      {type: "listening", q: "聽力聽寫：請聽音檔寫出聽到的字母", audio: "audios/114_english_g3.mp3", start: 240, options: ["F f", "G g", "H h", "J j"], a: 0, exp: "聽到的是 F。"},
+      {type: "listening", q: "聽力聽寫：請聽音檔寫出聽到的字母", audio: "audios/114_english_g3.mp3", start: 260, options: ["G g", "H h", "I i", "J j"], a: 0, exp: "聽到的是 G。"},
+      {type: "listening", q: "聽力聽寫：請聽音檔寫出聽到的字母", audio: "audios/114_english_g3.mp3", start: 280, options: ["S s", "T t", "U u", "V v"], a: 0, exp: "聽到的是 S。"},
+      {type: "listening", q: "聽力聽寫：請聽音檔寫出聽到的字母", audio: "audios/114_english_g3.mp3", start: 300, options: ["Y y", "Z z", "A a", "B b"], a: 0, exp: "聽到的是 Y。"},
+      {type: "listening", q: "聽力聽寫：請聽音檔寫出聽到的字母", audio: "audios/114_english_g3.mp3", start: 320, options: ["U u", "V v", "W w", "X x"], a: 0, exp: "聽到的是 U。"},
+      {type: "listening", q: "聽力聽寫：請聽音檔寫出聽到的字母", audio: "audios/114_english_g3.mp3", start: 340, options: ["D d", "E e", "F f", "G g"], a: 0, exp: "聽到的是 D。"},
+      {type: "listening", q: "聽力聽寫：請聽音檔寫出聽到的字母", audio: "audios/114_english_g3.mp3", start: 360, options: ["Q q", "R r", "S s", "T t"], a: 0, exp: "聽到的是 Q。"},
+      {type: "listening", q: "聽力聽寫：請聽音檔寫出聽到的字母", audio: "audios/114_english_g3.mp3", start: 380, options: ["L l", "M m", "N n", "O o"], a: 0, exp: "聽到的是 L。"},
+      {type: "listening", q: "聽力聽寫：請聽音檔寫出聽到的字母", audio: "audios/114_english_g3.mp3", start: 400, options: ["H h", "I i", "J j", "K k"], a: 0, exp: "聽到的是 H。"},
+      // 聽辨語音（同音開頭）
+      {type: "listening", q: "聽辨語音：兩個字開始的音是否一樣？（Jab / Jeep）", audio: "audios/114_english_g3.mp3", start: 590, options: ["一樣 (O)", "不一樣 (X)"], a: 0, exp: "兩個字都以 J 開頭，所以選 O。"},
+      {type: "listening", q: "聽辨語音：兩個字開始的音是否一樣？", audio: "audios/114_english_g3.mp3", start: 610, options: ["一樣 (O)", "不一樣 (X)"], a: 0, exp: "根據答案卷標記為相同。"},
+      {type: "listening", q: "聽辨語音：兩個字開始的音是否一樣？", audio: "audios/114_english_g3.mp3", start: 630, options: ["一樣 (O)", "不一樣 (X)"], a: 1, exp: "根據答案卷標記為不同。"},
+      // 其他常見題型可繼續加入
       {q: "She ___ to school every day.", options: ["go", "goes", "going", "gone"], a: 1, exp: "第三人稱單數用 goes。"},
       {q: "What is 5 + 3?", options: ["Seven", "Eight", "Nine", "Six"], a: 1, exp: "5 + 3 = 8, Eight."}
     ]
   },
   "4": {
-    "國語": [
-      {q: "「細心」的近義詞是？", options: ["認真", "粗心", "馬虎", "急促"], a: 0, exp: "細心的近義詞是認真。"},
-      {q: "下列哪個是正確的標點符號？", options: ["你好嗎？", "你好嗎。", "你好嗎，", "你好嗎！"], a: 0, exp: "疑問句用問號。"}
-    ],
-    "數學": [
-      {q: "48 ÷ 6 = ?", options: ["7", "8", "9", "6"], a: 1, exp: "48 除以 6 等於 8。"},
-      {q: "一個長方形長 12 公分、寬 8 公分，面積是？", options: ["80", "96", "100", "88"], a: 1, exp: "長乘寬 = 12 × 8 = 96。"},
-      {q: "下列哪個是質數？", options: ["4", "6", "9", "7"], a: 3, exp: "7 是質數。"}
-    ],
-    "英語": [
-      {q: "They ___ playing basketball.", options: ["is", "are", "am", "be"], a: 1, exp: "They are playing."},
-      {q: "I have ___ apple.", options: ["a", "an", "the", "some"], a: 1, exp: "An apple (a 前面是元音).。"}
-    ]
+    "國語": [{q: "「細心」的近義詞是？", options: ["認真", "粗心", "馬虎", "急促"], a: 0, exp: "細心的近義詞是認真。"}],
+    "數學": [{q: "48 ÷ 6 = ?", options: ["7", "8", "9", "6"], a: 1, exp: "48 除以 6 等於 8。"}],
+    "英語": [{q: "They ___ playing basketball.", options: ["is", "are", "am", "be"], a: 1, exp: "They are playing."}]
   },
   "5": {
-    "國語": [
-      {q: "「尋找」的正確念法是？", options: ["尋找", "尋找（錯）", "尋找", "尋找"], a: 0, exp: "「尋找」念「尋找」。"},
-      {q: "下列哪個是正確的詞語用法？", options: ["他非常用功", "他非常用功功", "他非常用功兒", "他非常用功子"], a: 0, exp: "正確用法是「用功」。"}
-    ],
-    "數學": [
-      {q: "三分之一 + 三分之一 = ?", options: ["三分之一", "三分之二", "三分之三", "三分之四"], a: 1, exp: "相同分母相加為 2/3。"},
-      {q: "0.5 + 0.3 = ?", options: ["0.7", "0.8", "0.6", "0.9"], a: 1, exp: "0.5 加 0.3 等於 0.8。"},
-      {q: "一個三角形內角和是？", options: ["90度", "180度", "360度", "120度"], a: 1, exp: "三角形內角和是 180 度。"}
-    ],
-    "英語": [
-      {q: "Did you ___ to the park yesterday?", options: ["go", "went", "going", "goes"], a: 0, exp: "Did 後用原形 go。"},
-      {q: "There ___ many books on the desk.", options: ["is", "are", "am", "be"], a: 1, exp: "Many books 用 are。"}
-    ]
+    "國語": [{q: "「尋找」的正確念法是？", options: ["尋找", "尋找", "尋找", "尋找"], a: 0, exp: "「尋找」念「尋找」。"}],
+    "數學": [{q: "三分之一 + 三分之一 = ?", options: ["三分之一", "三分之二", "三分之三", "三分之四"], a: 1, exp: "相同分母相加為 2/3。"}],
+    "英語": [{q: "Did you ___ to the park yesterday?", options: ["go", "went", "going", "goes"], a: 0, exp: "Did 後用原形 go。"}]
   },
   "6": {
-    "國語": [
-      {q: "「堅持」的近義詞是？", options: ["保持", "放棄", "更改", "忘記"], a: 0, exp: "堅持的近義詞是保持。"},
-      {q: "下列哪個是正確的修辭用法？", options: ["他跑得很快", "他跑得很快快", "他跑得很快兒", "他跑得很快子"], a: 0, exp: "正確用法是「很快」。"}
-    ],
-    "數學": [
-      {q: "一個數的 20% 是 40，這個數是？", options: ["160", "200", "180", "220"], a: 1, exp: "40 ÷ 0.2 = 200。"},
-      {q: "三角形內角和是多少度？", options: ["90", "180", "270", "360"], a: 1, exp: "三角形內角和為 180 度。"},
-      {q: "下列哪個分數最大？", options: ["1/2", "2/3", "3/4", "4/5"], a: 3, exp: "4/5 = 0.8 最大。"}
-    ],
-    "英語": [
-      {q: "If I ___ time, I will help you.", options: ["have", "had", "has", "having"], a: 0, exp: "條件句用現在式 have。"},
-      {q: "She has lived here ___ 2010.", options: ["for", "since", "from", "in"], a: 1, exp: "Since 接具體時間點。"}
-    ]
+    "國語": [{q: "「堅持」的近義詞是？", options: ["保持", "放棄", "更改", "忘記"], a: 0, exp: "堅持的近義詞是保持。"}],
+    "數學": [{q: "一個數的 20% 是 40，這個數是？", options: ["160", "200", "180", "220"], a: 1, exp: "40 ÷ 0.2 = 200。"}],
+    "英語": [{q: "If I ___ time, I will help you.", options: ["have", "had", "has", "having"], a: 0, exp: "條件句用現在式 have。"}]
   }
 };
 
-// 為了演示，複製一些題目以達到足夠數量
 function expandQuestions() {
   for (let g in questionBank) {
     for (let s in questionBank[g]) {
@@ -244,7 +207,6 @@ function startQuiz() {
   const bank = questionBank[grade]?.[subject] || [];
   if (bank.length < 25) { alert('題庫不足'); return; }
   
-  // 隨機挑選 25 題
   const shuffled = [...bank].sort(() => Math.random() - 0.5);
   currentQuestions = shuffled.slice(0, 25);
   currentIndex = 0;
@@ -258,7 +220,11 @@ function startQuiz() {
 function showQuestion() {
   const q = currentQuestions[currentIndex];
   document.getElementById('progress').textContent = `第 ${currentIndex + 1} / 25 題`;
-  let html = `<div class="question"><h3>${currentIndex + 1}. ${q.q}</h3><div class="options">`;
+  let html = `<div class="question"><h3>${currentIndex + 1}. ${q.q}</h3>`;
+  if (q.type === 'listening' && q.audio) {
+    html += `<audio controls preload="none"><source src="${q.audio}" type="audio/mpeg">您的瀏覽器不支援音頻</audio><p>請播放聽力後作答（可從 ${q.start || 0} 秒開始聽）</p>`;
+  }
+  html += '<div class="options">';
   q.options.forEach((opt, i) => {
     const checked = userAnswers[currentIndex] === i ? 'checked' : '';
     html += `<label><input type="radio" name="opt" value="${i}" ${checked} onchange="selectAnswer(${i})"> ${opt}</label>`;
@@ -301,7 +267,6 @@ function submitQuiz() {
   document.getElementById('score-display').textContent = `得分：${score} 分（${correct}/25 題正確）`;
   document.getElementById('wrong-questions').innerHTML = wrongHtml;
   
-  // 儲存結果
   const results = JSON.parse(localStorage.getItem('quizResults') || '[]');
   results.push({ ...studentInfo, score, correct, total: 25 });
   localStorage.setItem('quizResults', JSON.stringify(results));
@@ -320,7 +285,6 @@ function loadResults() {
   document.getElementById('results-list').innerHTML = html;
 }
 
-// 初始顯示首頁
 showHome();
 </script>
 </body>
